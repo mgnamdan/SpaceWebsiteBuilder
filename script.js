@@ -7,6 +7,41 @@ const state = {
   routeTimer: 0,
   endingShown: false,
   cutscenesPlayed: {},
+  player: { x: 18, y: 74 },
+  flowSwitchSet: false,
+};
+
+const interactionZones = {
+  lifeSupport: {
+    label: "Life Support Console",
+    prompt: "Press E to open the HTML repair buffer",
+    x: 18,
+    y: 56,
+  },
+  filterSwitch: {
+    label: "Scrubber Flow Switch",
+    prompt: "Press E to inspect the manual flow switch",
+    x: 34,
+    y: 72,
+  },
+  aiCore: {
+    label: "Fenna Core",
+    prompt: "Press E to patch Fenna's emergency logic",
+    x: 56,
+    y: 51,
+  },
+  navTerminal: {
+    label: "Navigation Terminal",
+    prompt: "Press E to choose the first recovery route",
+    x: 80,
+    y: 58,
+  },
+  dataDrive: {
+    label: "Upload Drive",
+    prompt: "Press E to inspect a future file-upload puzzle",
+    x: 72,
+    y: 76,
+  },
 };
 
 const scenes = {
@@ -19,10 +54,11 @@ const scenes = {
       "Atmospheric scrubbers offline. Carbon dioxide accumulation critical. Manual interface reconstruction required.",
     objective:
       "Create a life-support section with two repaired modules. This first repair uses HTML as the ship's system structure.",
-    starter: `<section id="life-support">
-  <module class="co2-scrubber"></module>
-  <module class="oxygen-monitor"></module>
-</section>`,
+    starter: "",
+    hint:
+      "Hint: Build a <section> with id=\"life-support\", then place two <module> elements inside it: one co2-scrubber and one oxygen-monitor.",
+    placeholder:
+      "<section id=\"...\">\n  <module class=\"...\"></module>\n</section>",
     checks: [
       "A section with id=\"life-support\" exists.",
       "A module with class=\"co2-scrubber\" exists.",
@@ -38,9 +74,11 @@ const scenes = {
       "I can hold attitude control, but the scrubber cycle keeps stalling. Give me a conditional. If CO2 rises above 70, tell life support to scrub.",
     objective:
       "Write JavaScript that checks the CO2 level and calls lifeSupport.scrub() when the level is dangerous.",
-    starter: `if (co2.level > 70) {
-  lifeSupport.scrub();
-}`,
+    starter: "",
+    hint:
+      "Hint: Use an if statement. Check whether co2.level is above 70, then call lifeSupport.scrub() inside the braces.",
+    placeholder:
+      "if (condition) {\n  // call the scrubber here\n}",
     checks: [
       "Use an if statement.",
       "Compare co2.level to a danger threshold.",
@@ -57,6 +95,8 @@ const scenes = {
     objective:
       "Choose what the Kaine Alopex becomes first: a rescue vessel or a recovery platform. The second site will still exist, but something there will be lost.",
     starter: "// Navigation is waiting on your decision.",
+    hint: "Hint: Use the route cards below. No code is needed for this decision.",
+    placeholder: "",
     checks: [
       "SOS first saves an NPC ally and unlocks humane repair support.",
       "Outpost first recovers rare navigation tech before the antagonist does.",
@@ -72,6 +112,8 @@ const scenes = {
     objective:
       "Watch the route resolve. Fenna handles flight; your repaired systems decide whether she can keep the ship stable.",
     starter: "// Fenna has control. Monitoring route outcome...",
+    hint: "Hint: This is a live flight feed. Fenna is piloting while the restored systems stabilize.",
+    placeholder: "",
     checks: [
       "Life support remains stable.",
       "Fenna's restored logic keeps scrubbers cycling.",
@@ -87,6 +129,8 @@ const scenes = {
     objective:
       "This vertical slice proves the core loop: code repairs a system, Fenna wakes, and story choices alter ship capability.",
     starter: "",
+    hint: "Hint: The recovered upgrade below is a result, not a challenge.",
+    placeholder: "",
     checks: [
       "Reset the demo to try the other route.",
       "The next engine milestone can add more repair types and mission hazards.",
@@ -249,6 +293,7 @@ const els = {
   objectiveCopy: document.querySelector("#objective-copy"),
   objectiveChecks: document.querySelector("#objective-checks"),
   consoleTitle: document.querySelector("#console-title"),
+  codeHint: document.querySelector("#code-hint"),
   codeInput: document.querySelector("#code-input"),
   runButton: document.querySelector("#run-button"),
   resetButton: document.querySelector("#reset-button"),
@@ -265,10 +310,26 @@ const els = {
   cutsceneSpeaker: document.querySelector("#cutscene-speaker"),
   cutsceneText: document.querySelector("#cutscene-text"),
   cutsceneAdvance: document.querySelector("#cutscene-advance"),
+  diagnosticsOverlay: document.querySelector("#diagnostics-overlay"),
+  menuButton: document.querySelector("#menu-button"),
+  closeMenuButton: document.querySelector("#close-menu-button"),
+  engineer: document.querySelector("#engineer"),
+  explorationStage: document.querySelector("#exploration-stage"),
+  interactionPrompt: document.querySelector("#interaction-prompt"),
+  promptTitle: document.querySelector("#prompt-title"),
+  promptCopy: document.querySelector("#prompt-copy"),
+  fieldSpeaker: document.querySelector("#field-speaker"),
+  fieldText: document.querySelector("#field-text"),
+  hudCo2: document.querySelector("#hud-co2"),
+  hudFenna: document.querySelector("#hud-fenna"),
+  roomObjects: Array.from(document.querySelectorAll(".room-object")),
 };
 
 const ctx = els.canvas.getContext("2d");
 let activeCutscene = null;
+let diagnosticsOpen = false;
+let activeObject = null;
+const pressedKeys = new Set();
 const stars = Array.from({ length: 150 }, () => ({
   x: Math.random() * els.canvas.width,
   y: Math.random() * els.canvas.height,
@@ -292,6 +353,14 @@ function normalizeState() {
   if (!state.cutscenesPlayed || typeof state.cutscenesPlayed !== "object") {
     state.cutscenesPlayed = {};
   }
+
+  if (!state.player || typeof state.player !== "object") {
+    state.player = { x: 18, y: 74 };
+  }
+
+  if (typeof state.flowSwitchSet !== "boolean") {
+    state.flowSwitchSet = false;
+  }
 }
 
 function saveGame() {
@@ -306,6 +375,8 @@ function renderScene() {
   els.objectiveTitle.textContent = scene.title;
   els.objectiveCopy.textContent = scene.objective;
   els.consoleTitle.textContent = scene.consoleTitle;
+  els.codeHint.textContent = scene.hint || "";
+  els.codeInput.placeholder = scene.placeholder || "";
   els.codeInput.value = getStarterText(scene);
   els.codeInput.disabled = ["choice", "routeRun", "complete"].includes(state.stage);
   els.runButton.disabled = ["choice", "routeRun", "complete"].includes(state.stage);
@@ -321,6 +392,7 @@ function renderScene() {
   });
 
   updateReadouts();
+  renderWorld();
 }
 
 function maybePlayStageCutscene() {
@@ -456,10 +528,204 @@ function updateReadouts() {
   els.scrubberReadout.textContent = state.scrubbersOnline ? "Cycling" : "Offline";
   els.fennaReadout.textContent = state.fennaStatus;
   els.routeReadout.textContent = state.route ? routeLabel(state.route) : "None";
+  els.hudCo2.textContent = `${Math.max(12, Math.round(state.co2))}%`;
+  els.hudFenna.textContent = state.fennaStatus;
+}
+
+function renderWorld() {
+  els.engineer.style.left = `${state.player.x}%`;
+  els.engineer.style.top = `${state.player.y}%`;
+  els.fieldSpeaker.textContent = scenes[state.stage].speaker;
+  els.fieldText.textContent = getFieldText();
+
+  els.roomObjects.forEach((object) => {
+    const id = object.dataset.object;
+    object.classList.toggle("nearby", id === activeObject);
+    object.classList.toggle("ready", isObjectReady(id));
+    object.classList.toggle("repaired", isObjectRepaired(id));
+    object.classList.toggle("available", isObjectAvailable(id));
+    object.classList.toggle("locked", !isObjectReady(id) && !isObjectAvailable(id) && !isObjectRepaired(id));
+  });
+
+  if (activeObject) {
+    const zone = interactionZones[activeObject];
+    els.promptTitle.textContent = zone.label;
+    els.promptCopy.textContent = zone.prompt;
+    els.interactionPrompt.classList.remove("hidden");
+  } else {
+    els.interactionPrompt.classList.add("hidden");
+  }
+}
+
+function getFieldText() {
+  if (state.stage === "lifeSupport") {
+    return "Move with WASD or arrow keys. Walk to the life support console and press E.";
+  }
+
+  if (state.stage === "jsEmergency") {
+    return "Fenna is awake but unstable. Reach the Fenna Core and patch her emergency logic.";
+  }
+
+  if (state.stage === "choice") {
+    return "The room is breathing again. Use the navigation terminal to choose the first recovery route.";
+  }
+
+  if (state.stage === "routeRun") {
+    return "Fenna is piloting. Open Diagnostics to monitor the flight feed, or keep moving through the deck.";
+  }
+
+  return "Demo slice complete. The diagnostics console shows the recovered upgrade and route consequence.";
+}
+
+function isObjectReady(id) {
+  return (
+    (id === "lifeSupport" && state.stage === "lifeSupport") ||
+    (id === "aiCore" && state.stage === "jsEmergency") ||
+    (id === "navTerminal" && state.stage === "choice")
+  );
+}
+
+function isObjectRepaired(id) {
+  return (
+    (id === "lifeSupport" && state.scrubbersOnline) ||
+    (id === "aiCore" && ["choice", "routeRun", "complete"].includes(state.stage)) ||
+    (id === "navTerminal" && ["routeRun", "complete"].includes(state.stage)) ||
+    (id === "filterSwitch" && state.flowSwitchSet)
+  );
+}
+
+function isObjectAvailable(id) {
+  return id === "filterSwitch" || id === "dataDrive";
 }
 
 function routeLabel(route) {
   return route === "sos" ? "SOS Ping" : "Outpost";
+}
+
+function openDiagnostics() {
+  diagnosticsOpen = true;
+  els.diagnosticsOverlay.classList.remove("hidden");
+  document.body.classList.add("cutscene-open");
+  renderScene();
+}
+
+function closeDiagnostics() {
+  diagnosticsOpen = false;
+  els.diagnosticsOverlay.classList.add("hidden");
+  document.body.classList.remove("cutscene-open");
+  els.explorationStage.focus();
+}
+
+function interactWithObject(id = activeObject) {
+  if (!id || activeCutscene) return;
+
+  if (id === "lifeSupport") {
+    if (state.stage === "lifeSupport") {
+      openDiagnostics();
+      els.codeInput.focus();
+      return;
+    }
+
+    setFieldMessage("Automated Alert", "Life support is responding. The scrubbers are still rough, but the room is no longer trying to kill you.");
+    return;
+  }
+
+  if (id === "filterSwitch") {
+    if (!state.scrubbersOnline) {
+      setFieldMessage("Automated Alert", "Manual flow switch locked. Rebuild the life support interface first.");
+      return;
+    }
+
+    state.flowSwitchSet = true;
+    saveGame();
+    setFieldMessage("Engineer", "The scrubber flow is steadier now. Not elegant, but it buys us time.");
+    renderWorld();
+    return;
+  }
+
+  if (id === "aiCore") {
+    if (state.stage === "jsEmergency") {
+      openDiagnostics();
+      els.codeInput.focus();
+      return;
+    }
+
+    if (state.fennaStatus === "Silent") {
+      setFieldMessage("Automated Alert", "Core response unavailable. Restore life support before attempting AI recovery.");
+      return;
+    }
+
+    setFieldMessage("Fenna", "I am here. I think. The shape of the room is familiar, but the reason for the damage is still missing.");
+    return;
+  }
+
+  if (id === "navTerminal") {
+    if (state.stage === "choice") {
+      openDiagnostics();
+      return;
+    }
+
+    if (state.stage === "lifeSupport" || state.stage === "jsEmergency") {
+      setFieldMessage("Automated Alert", "Navigation buffer locked until life support and core logic are stable.");
+      return;
+    }
+
+    openDiagnostics();
+    return;
+  }
+
+  if (id === "dataDrive") {
+    setFieldMessage("Engineer", "A dead upload drive. Later, this could accept a coded file: maybe a function, maybe a full system patch.");
+  }
+}
+
+function setFieldMessage(speaker, text) {
+  els.fieldSpeaker.textContent = speaker;
+  els.fieldText.textContent = text;
+}
+
+function updatePlayerPosition() {
+  if (activeCutscene || diagnosticsOpen) {
+    els.engineer.classList.remove("moving");
+    return;
+  }
+
+  let dx = 0;
+  let dy = 0;
+  if (pressedKeys.has("arrowleft") || pressedKeys.has("a")) dx -= 1;
+  if (pressedKeys.has("arrowright") || pressedKeys.has("d")) dx += 1;
+  if (pressedKeys.has("arrowup") || pressedKeys.has("w")) dy -= 1;
+  if (pressedKeys.has("arrowdown") || pressedKeys.has("s")) dy += 1;
+
+  if (dx || dy) {
+    const length = Math.hypot(dx, dy) || 1;
+    state.player.x = clamp(state.player.x + (dx / length) * 0.36, 8, 92);
+    state.player.y = clamp(state.player.y + (dy / length) * 0.32, 48, 88);
+    els.engineer.classList.add("moving");
+    findActiveObject();
+    renderWorld();
+  } else {
+    els.engineer.classList.remove("moving");
+  }
+}
+
+function findActiveObject() {
+  let nearest = null;
+  let nearestDistance = Infinity;
+
+  Object.entries(interactionZones).forEach(([id, zone]) => {
+    const distance = Math.hypot(state.player.x - zone.x, (state.player.y - zone.y) * 1.35);
+    if (distance < nearestDistance) {
+      nearest = id;
+      nearestDistance = distance;
+    }
+  });
+
+  activeObject = nearestDistance < 13 ? nearest : null;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 function validateLifeSupport(markup) {
@@ -502,6 +768,7 @@ function handleRun() {
     saveGame();
     renderScene();
     els.feedback.textContent = "Scrubbers accepted. A second voice is trying to wake.";
+    closeDiagnostics();
     playCutscene("fennaBoot");
     return;
   }
@@ -518,8 +785,36 @@ function handleRun() {
     saveGame();
     renderScene();
     els.feedback.textContent = "Emergency logic restored. Fenna is online.";
+    closeDiagnostics();
     playCutscene("firstChoice");
   }
+}
+
+function handleCodeEditorKeydown(event) {
+  if (event.key !== "Tab") return;
+
+  event.preventDefault();
+  const indent = "  ";
+  const start = els.codeInput.selectionStart;
+  const end = els.codeInput.selectionEnd;
+  const value = els.codeInput.value;
+
+  if (start !== end) {
+    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    const selected = value.slice(lineStart, end);
+    const indented = selected
+      .split("\n")
+      .map((line) => indent + line)
+      .join("\n");
+    els.codeInput.value = value.slice(0, lineStart) + indented + value.slice(end);
+    els.codeInput.selectionStart = lineStart;
+    els.codeInput.selectionEnd = lineStart + indented.length;
+    return;
+  }
+
+  els.codeInput.value = value.slice(0, start) + indent + value.slice(end);
+  els.codeInput.selectionStart = start + indent.length;
+  els.codeInput.selectionEnd = start + indent.length;
 }
 
 function chooseRoute(route) {
@@ -530,6 +825,7 @@ function chooseRoute(route) {
   state.fennaStatus = route === "sos" ? "Protective" : "Analytical";
   saveGame();
   renderScene();
+  closeDiagnostics();
   playCutscene(route === "sos" ? "sosStart" : "outpostStart");
 }
 
@@ -540,6 +836,7 @@ function finishRoute() {
   saveGame();
   renderScene();
   els.feedback.textContent = "Reset the demo to try the other route.";
+  if (diagnosticsOpen) closeDiagnostics();
   playCutscene(state.route === "sos" ? "sosComplete" : "outpostComplete");
 }
 
@@ -555,6 +852,8 @@ function resetGame() {
     endingShown: false,
     cutscenesPlayed: {},
   });
+  activeObject = null;
+  closeDiagnostics();
   renderScene();
   playCutscene("intro");
 }
@@ -604,6 +903,7 @@ function drawRouteBeacon(time) {
 }
 
 function animate(time = 0) {
+  updatePlayerPosition();
   ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
   const speed = state.stage === "routeRun" ? 3.5 : 1.1;
   const centerX = els.canvas.width / 2 + Math.sin(time / 900) * 18;
@@ -644,26 +944,70 @@ function animate(time = 0) {
 }
 
 els.runButton.addEventListener("click", handleRun);
+els.codeInput.addEventListener("keydown", handleCodeEditorKeydown);
 els.resetButton.addEventListener("click", resetGame);
 els.choicePanel.addEventListener("click", (event) => {
   const button = event.target.closest("[data-route]");
   if (!button) return;
   chooseRoute(button.dataset.route);
 });
+els.menuButton.addEventListener("click", openDiagnostics);
+els.closeMenuButton.addEventListener("click", closeDiagnostics);
+els.roomObjects.forEach((object) => {
+  object.addEventListener("click", () => {
+    const id = object.dataset.object;
+    const zone = interactionZones[id];
+    state.player.x = zone.x;
+    state.player.y = clamp(zone.y + 7, 48, 88);
+    findActiveObject();
+    renderWorld();
+    interactWithObject(id);
+  });
+});
 els.cutsceneAdvance.addEventListener("click", advanceCutscene);
 els.cutsceneLayer.addEventListener("click", (event) => {
   if (event.target === els.cutsceneLayer) advanceCutscene();
 });
 document.addEventListener("keydown", (event) => {
-  if (!activeCutscene) return;
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    advanceCutscene();
+  const key = event.key.toLowerCase();
+
+  if (activeCutscene) {
+    if (key === "enter" || key === " ") {
+      event.preventDefault();
+      advanceCutscene();
+    }
+    return;
   }
+
+  if (key === "escape") {
+    event.preventDefault();
+    if (diagnosticsOpen) {
+      closeDiagnostics();
+    } else {
+      openDiagnostics();
+    }
+    return;
+  }
+
+  if (diagnosticsOpen) return;
+
+  if (["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"].includes(key)) {
+    event.preventDefault();
+    pressedKeys.add(key);
+  }
+
+  if (key === "e") {
+    event.preventDefault();
+    interactWithObject();
+  }
+});
+document.addEventListener("keyup", (event) => {
+  pressedKeys.delete(event.key.toLowerCase());
 });
 
 loadGame();
 normalizeState();
+findActiveObject();
 renderScene();
 animate();
 maybePlayStageCutscene();

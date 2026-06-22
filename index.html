@@ -7,77 +7,156 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="app-shell">
-    <section class="viewport-panel" aria-label="Kaine Alopex flight viewport">
-      <canvas id="starfield" width="960" height="540"></canvas>
-      <div class="viewport-overlay">
-        <p class="kicker">Prototype Vessel</p>
+  <main class="game-shell">
+    <header class="game-hud">
+      <div>
+        <p class="kicker">Deck 03 / Life Support Spine</p>
         <h1>Kaine Alopex</h1>
-        <p id="scene-caption">Emergency power only. No AI response detected.</p>
+      </div>
+      <div class="hud-readouts" aria-label="Ship status summary">
+        <span>CO2 <strong id="hud-co2">83%</strong></span>
+        <span>Fenna <strong id="hud-fenna">Silent</strong></span>
+      </div>
+      <button id="menu-button" type="button">Diagnostics</button>
+    </header>
+
+    <section class="exploration-stage" id="exploration-stage" tabindex="0" aria-label="Walkable ship interior">
+      <div class="room-shell">
+        <div class="wall-grid"></div>
+        <div class="ship-window" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div class="floor-plane"></div>
+
+        <button class="room-object life-console" type="button" data-object="lifeSupport">
+          <span class="object-light"></span>
+          <span>Life Support Console</span>
+        </button>
+
+        <button class="room-object filter-switch" type="button" data-object="filterSwitch">
+          <span class="object-light"></span>
+          <span>Scrubber Flow Switch</span>
+        </button>
+
+        <button class="room-object ai-core" type="button" data-object="aiCore">
+          <span class="object-light"></span>
+          <span>Fenna Core</span>
+        </button>
+
+        <button class="room-object nav-terminal" type="button" data-object="navTerminal">
+          <span class="object-light"></span>
+          <span>Navigation Terminal</span>
+        </button>
+
+        <button class="room-object data-drive" type="button" data-object="dataDrive">
+          <span class="object-light"></span>
+          <span>Upload Drive</span>
+        </button>
+
+        <div class="engineer-sprite" id="engineer" aria-hidden="true">
+          <div class="engineer-head"></div>
+          <div class="engineer-pack"></div>
+          <div class="engineer-body"></div>
+          <div class="engineer-shadow"></div>
+        </div>
+
+        <div class="interaction-prompt hidden" id="interaction-prompt">
+          <strong id="prompt-title">Console</strong>
+          <span id="prompt-copy">Press E to interact</span>
+        </div>
       </div>
     </section>
 
-    <section class="systems-panel" aria-label="Ship systems">
-      <div class="ship-status">
-        <div>
-          <span>CO2</span>
-          <strong id="co2-readout">83%</strong>
-        </div>
-        <div>
-          <span>Scrubbers</span>
-          <strong id="scrubber-readout">Offline</strong>
-        </div>
-        <div>
-          <span>Fenna</span>
-          <strong id="fenna-readout">Silent</strong>
-        </div>
-        <div>
-          <span>Route</span>
-          <strong id="route-readout">None</strong>
-        </div>
-      </div>
-
-      <article class="transcript" aria-label="Mission transcript">
-        <div class="speaker-tag" id="speaker-tag">Automated Alert</div>
-        <p id="story-text"></p>
-      </article>
-
-      <article class="objective" aria-label="Current coding objective">
-        <div>
-          <p class="kicker">Current Objective</p>
-          <h2 id="objective-title">Rebuild Life Support Markup</h2>
-        </div>
-        <p id="objective-copy"></p>
-        <ul id="objective-checks"></ul>
-      </article>
-
-      <section class="code-panel" aria-label="Code console">
-        <div class="code-header">
-          <div>
-            <p class="kicker">Field Console</p>
-            <h2 id="console-title">HTML Repair Buffer</h2>
-          </div>
-          <button id="reset-button" type="button">Reset Demo</button>
-        </div>
-        <textarea id="code-input" spellcheck="false"></textarea>
-        <div class="actions">
-          <button id="run-button" type="button">Run Repair</button>
-          <p id="feedback" role="status"></p>
-        </div>
-      </section>
-
-      <section class="choice-panel hidden" id="choice-panel" aria-label="Navigation choice">
-        <button class="choice-card" type="button" data-route="sos">
-          <span>Answer SOS Ping</span>
-          <small>Save a stranded ally before the signal flatlines.</small>
-        </button>
-        <button class="choice-card" type="button" data-route="outpost">
-          <span>Reach Technical Outpost</span>
-          <small>Recover prototype navigation tech before it is taken.</small>
-        </button>
-      </section>
+    <section class="field-panel" aria-label="Field updates">
+      <div class="speaker-tag" id="field-speaker">Automated Alert</div>
+      <p id="field-text">Move with WASD or arrow keys. Walk to the life support console and press E.</p>
     </section>
   </main>
+
+  <section class="diagnostics-overlay hidden" id="diagnostics-overlay" aria-label="Diagnostics menu">
+    <main class="app-shell">
+      <section class="viewport-panel" aria-label="Kaine Alopex flight viewport">
+        <canvas id="starfield" width="960" height="540"></canvas>
+        <div class="viewport-overlay">
+          <p class="kicker">Prototype Vessel</p>
+          <h1>Kaine Alopex</h1>
+          <p id="scene-caption">Emergency power only. No AI response detected.</p>
+        </div>
+      </section>
+
+      <section class="systems-panel" aria-label="Ship systems">
+        <div class="panel-topbar">
+          <div>
+            <p class="kicker">Pause / Ship Diagnostics</p>
+            <h2>Systems Console</h2>
+          </div>
+          <button id="close-menu-button" type="button">Return</button>
+        </div>
+
+        <div class="ship-status">
+          <div>
+            <span>CO2</span>
+            <strong id="co2-readout">83%</strong>
+          </div>
+          <div>
+            <span>Scrubbers</span>
+            <strong id="scrubber-readout">Offline</strong>
+          </div>
+          <div>
+            <span>Fenna</span>
+            <strong id="fenna-readout">Silent</strong>
+          </div>
+          <div>
+            <span>Route</span>
+            <strong id="route-readout">None</strong>
+          </div>
+        </div>
+
+        <article class="transcript" aria-label="Mission transcript">
+          <div class="speaker-tag" id="speaker-tag">Automated Alert</div>
+          <p id="story-text"></p>
+        </article>
+
+        <article class="objective" aria-label="Current coding objective">
+          <div>
+            <p class="kicker">Current Objective</p>
+            <h2 id="objective-title">Rebuild Life Support Markup</h2>
+          </div>
+          <p id="objective-copy"></p>
+          <ul id="objective-checks"></ul>
+        </article>
+
+        <section class="code-panel" aria-label="Code console">
+          <div class="code-header">
+            <div>
+              <p class="kicker">Field Console</p>
+              <h2 id="console-title">HTML Repair Buffer</h2>
+            </div>
+            <button id="reset-button" type="button">Reset Demo</button>
+          </div>
+          <p class="code-hint" id="code-hint"></p>
+          <textarea id="code-input" spellcheck="false"></textarea>
+          <div class="actions">
+            <button id="run-button" type="button">Run Repair</button>
+            <p id="feedback" role="status"></p>
+          </div>
+        </section>
+
+        <section class="choice-panel hidden" id="choice-panel" aria-label="Navigation choice">
+          <button class="choice-card" type="button" data-route="sos">
+            <span>Answer SOS Ping</span>
+            <small>Save a stranded ally before the signal flatlines.</small>
+          </button>
+          <button class="choice-card" type="button" data-route="outpost">
+            <span>Reach Technical Outpost</span>
+            <small>Recover prototype navigation tech before it is taken.</small>
+          </button>
+        </section>
+      </section>
+    </main>
+  </section>
 
   <section class="cutscene-layer hidden" id="cutscene-layer" aria-label="Story cutscene" aria-modal="true" role="dialog">
     <div class="cutscene-frame" data-scene="wreck">
