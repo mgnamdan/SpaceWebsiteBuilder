@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaine Alopex</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="viewport-panel" aria-label="Kaine Alopex flight viewport">
+      <canvas id="starfield" width="960" height="540"></canvas>
+      <div class="viewport-overlay">
+        <p class="kicker">Prototype Vessel</p>
+        <h1>Kaine Alopex</h1>
+        <p id="scene-caption">Emergency power only. No AI response detected.</p>
+      </div>
+    </section>
+
+    <section class="systems-panel" aria-label="Ship systems">
+      <div class="ship-status">
+        <div>
+          <span>CO2</span>
+          <strong id="co2-readout">83%</strong>
+        </div>
+        <div>
+          <span>Scrubbers</span>
+          <strong id="scrubber-readout">Offline</strong>
+        </div>
+        <div>
+          <span>Fenna</span>
+          <strong id="fenna-readout">Silent</strong>
+        </div>
+        <div>
+          <span>Route</span>
+          <strong id="route-readout">None</strong>
+        </div>
+      </div>
+
+      <article class="transcript" aria-label="Mission transcript">
+        <div class="speaker-tag" id="speaker-tag">Automated Alert</div>
+        <p id="story-text"></p>
+      </article>
+
+      <article class="objective" aria-label="Current coding objective">
+        <div>
+          <p class="kicker">Current Objective</p>
+          <h2 id="objective-title">Rebuild Life Support Markup</h2>
+        </div>
+        <p id="objective-copy"></p>
+        <ul id="objective-checks"></ul>
+      </article>
+
+      <section class="code-panel" aria-label="Code console">
+        <div class="code-header">
+          <div>
+            <p class="kicker">Field Console</p>
+            <h2 id="console-title">HTML Repair Buffer</h2>
+          </div>
+          <button id="reset-button" type="button">Reset Demo</button>
+        </div>
+        <textarea id="code-input" spellcheck="false"></textarea>
+        <div class="actions">
+          <button id="run-button" type="button">Run Repair</button>
+          <p id="feedback" role="status"></p>
+        </div>
+      </section>
+
+      <section class="choice-panel hidden" id="choice-panel" aria-label="Navigation choice">
+        <button class="choice-card" type="button" data-route="sos">
+          <span>Answer SOS Ping</span>
+          <small>Save a stranded ally before the signal flatlines.</small>
+        </button>
+        <button class="choice-card" type="button" data-route="outpost">
+          <span>Reach Technical Outpost</span>
+          <small>Recover prototype navigation tech before it is taken.</small>
+        </button>
+      </section>
+    </section>
+  </main>
+
+  <section class="cutscene-layer hidden" id="cutscene-layer" aria-label="Story cutscene" aria-modal="true" role="dialog">
+    <div class="cutscene-frame" data-scene="wreck">
+      <div class="cutscene-screen">
+        <div class="pixel-backdrop" id="cutscene-backdrop"></div>
+        <div class="pixel-portrait" id="cutscene-portrait" data-character="alert" aria-hidden="true">
+          <div class="portrait-aura"></div>
+          <div class="portrait-head">
+            <span class="portrait-eye left"></span>
+            <span class="portrait-eye right"></span>
+            <span class="portrait-mouth"></span>
+          </div>
+          <div class="portrait-body"></div>
+        </div>
+        <div class="cutscene-label" id="cutscene-location">Emergency Deck</div>
+        <div class="scanlines"></div>
+      </div>
+      <div class="dialogue-box">
+        <div class="dialogue-speaker" id="cutscene-speaker">Automated Alert</div>
+        <p id="cutscene-text"></p>
+        <button class="advance-button" id="cutscene-advance" type="button">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
